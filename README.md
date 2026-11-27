@@ -1,6 +1,6 @@
-# WRBLO — Application Management (Backend API)
+# Application Management (Backend API)
 
-Laravel REST API powering WRBLO's grant application workflow: public "Quick Apply" intake, applicant dashboard, staged review pipeline, role-based administration, and queued transactional email.
+Laravel REST API powering company's grant application workflow: public "Quick Apply" intake, applicant dashboard, staged review pipeline, role-based administration, and queued transactional email.
 
 The frontend is a separate Next.js app (see `../frontend`). This backend is a **stateless-ish JSON API** consumed by that SPA using cookie-based session auth (Laravel Sanctum).
 
@@ -29,7 +29,7 @@ The frontend is a separate Next.js app (see `../frontend`). This backend is a **
 - **Quick Apply (public)** — one endpoint creates (or reuses) the applicant account, creates/links the organization, and creates a **draft** application, then queues verification + reset + confirmation emails.
 - **Applicant applications** — list own applications, create, view (with progress), edit-and-Save / edit-and-Submit while at the `submit` stage.
 - **Workflow engine** — every stage move goes through `Application::recordTransition()`, which updates `prev_*`/`current_*`, writes an `application_logs` audit row, and upserts a per-stage `progresses` snapshot.
-- **Email templating** — file-based HTML + text templates with `{{ VAR }}` substitution and a shared WRBLO layout (see below).
+- **Email templating** — file-based HTML + text templates with `{{ VAR }}` substitution and a shared company layout (see below).
 
 > Scaffolded / roadmap: `stages`, `sectors`, and `inspections` tables exist; the reviewer-facing side (evaluator/PCMU/ECO/etc. acting on stages, inspection checklists) is the next build phase.
 
@@ -56,7 +56,7 @@ php artisan key:generate
 Create the database and role (example — match your `.env`):
 
 ```sql
-CREATE ROLE arm_user WITH LOGIN PASSWORD 'wrblo';
+CREATE ROLE arm_user WITH LOGIN PASSWORD 'company';
 CREATE DATABASE arm OWNER arm_user;
 ```
 
@@ -69,7 +69,7 @@ php artisan migrate:fresh --seed
 The seeder creates the 10 roles, the 10 workflow stages, a few sample organizations, and an **admin user**:
 
 ```
-email:    damon@wrblo.org
+email:    admin@company.org
 password: Admin123!
 ```
 
@@ -102,7 +102,7 @@ Key variables (in addition to the Laravel defaults):
 DB_CONNECTION=pgsql
 DB_DATABASE=arm
 DB_USERNAME=arm_user
-DB_PASSWORD=wrblo
+DB_PASSWORD=company
 
 # SPA auth — must include the frontend origin(s)
 SANCTUM_STATEFUL_DOMAINS=localhost,localhost:3000,127.0.0.1,127.0.0.1:3000
@@ -119,7 +119,7 @@ MAIL_PORT=1025
 MAIL_LOGO_URL="${FRONTEND_URL}/logo.png"   # logo shown in email layout
 
 # Inbox that gets a notice when an application is submitted for review
-APPLICATION_INTAKE_EMAIL=intake@wrblo.org
+APPLICATION_INTAKE_EMAIL=intake@company.org
 ```
 
 ---
@@ -187,7 +187,7 @@ Emails are plain files, editable without touching PHP:
 
 ```
 resources/mail-templates/
-  layout.html / layout.txt          shared WRBLO header/footer, {{ CONTENT }} slot
+  layout.html / layout.txt          shared company header/footer, {{ CONTENT }} slot
   application-received.{html,txt}    {{ NAME }} {{ PROJECT_TITLE }} {{ LOGIN_URL }}
   new-application-submitted.{html,txt}
   verify-email.{html,txt}            {{ NAME }} {{ ACTION_URL }}
@@ -202,4 +202,4 @@ resources/mail-templates/
 
 - **Never cache Eloquent models** — cache plain arrays and rehydrate (see `Stage::cached()`), otherwise the database/file cache round-trips into a broken `__PHP_Incomplete_Class`.
 - **Guarded fields** (e.g. `email_verified_at`, `password`) are not mass-assignable — set them directly, not via `update([...])`.
-- `.env` values with spaces **must be quoted** (`APP_NAME="WRBLO ARM"`), or the whole file fails to parse.
+- `.env` values with spaces **must be quoted** (`APP_NAME="company ARM"`), or the whole file fails to parse.
